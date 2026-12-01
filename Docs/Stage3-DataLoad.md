@@ -80,9 +80,9 @@ Both writes are one transaction. Any write or critical validation failure rolls 
 | Date and key consistency | Both input outputs | Same valid `full_date`; day/month/year agree with that date. Loader does not require or trust a transformation `date_key`. | Critical |
 | Measure validity | Fact output | Values are finite decimal amounts representable as `NUMERIC(10,2)`; preserve Stage 2 values and allow negative profit. | Critical |
 | Duplicate/replay condition | Warehouse date/fact keys | Existing rows are handled by the documented idempotent upsert; no second summary can be created. | Critical |
-| Storage availability | Warehouse | Loader records `pg_database_size` before and after the transaction; the target connection and writes must succeed. Monitor Supabase quota/headroom in the project dashboard because the supplied SQL exposes no quota limit. Capacity/connection failures roll back the transaction. | Critical |
+| Storage availability | Warehouse | Loader records `pg_database_size` before and after the transaction. When `WAREHOUSE_MAX_DATABASE_SIZE_BYTES` is configured to the provider's database-size ceiling, the loader rejects a batch before writes if current usage has reached that ceiling. When unset, provider quota/headroom must be checked manually and the load artifact marks this check `MANUAL CHECK REQUIRED` with warning severity. Capacity/connection failures roll back the transaction. | Critical when configured; warning when manual |
 
-A failed critical check stops the batch before writes. The database size measurement is included in load metadata. Supabase's project storage quota is not queryable through this table schema, so the maintainer must monitor provider quota before backfills; a database storage error causes rollback.
+A failed critical check stops the batch before writes. The database size measurement is included in load metadata. Supabase's project storage quota is not queryable from this table schema, so configure the optional database-size ceiling from the provider plan where possible and monitor project quota before backfills. Without that setting, the loader records a manual storage check warning; a database storage error causes rollback.
 
 ## 5. Post-load validation and reconciliation
 
@@ -110,7 +110,7 @@ Record one load result per attempted batch as JSON and operational log entries. 
 | `load_start_ts`, `load_end_ts`, `load_duration_sec` | Timing and elapsed duration in ISO 8601 / seconds. |
 | `status` | `SUCCESS`, `MANUAL_REVIEW`, `REJECTED`, or `FAILED`. |
 | `records_received`, `records_inserted`, `records_updated`, `records_unchanged`, `records_rejected` | Reconciliation counts per table. |
-| `pre_load_result`, `post_load_result`, `validation_results` | Named check outcomes and pass/fail details. |
+| `pre_load_result`, `post_load_result`, `validation_results` | Named check outcomes, severity (`CRITICAL`, `WARNING`, or `INFO`), and pass/fail details. |
 | `error_code`, `error_message` | Database or validation failure, when applicable; redact sensitive values. |
 | `load_code_version` | Git revision or release identifier for the loader. |
 
