@@ -138,6 +138,7 @@ def transform_stage(batch: Batch, extracted: dict[str, pd.DataFrame]) -> dict:
             "run_id": batch.run_id,
             "parent_run_id": batch.extraction_run_id,
             "batch_id": batch.batch_id,
+            "batch_window": [batch.window_start.isoformat(), batch.window_end.isoformat()],
             "status": "SUCCESS" if result.decision == "APPROVED" else result.decision.replace(" ", "_"),
             "decision": result.decision,
             "handover_counts": handover_counts,
@@ -157,6 +158,7 @@ def transform_stage(batch: Batch, extracted: dict[str, pd.DataFrame]) -> dict:
         write_stage_output(batch, "transform", batch.run_id, {
             "stage": "transform", "run_id": batch.run_id,
             "parent_run_id": batch.extraction_run_id, "batch_id": batch.batch_id,
+            "batch_window": [batch.window_start.isoformat(), batch.window_end.isoformat()],
             "status": "FAILED", "decision": "REJECTED", "error_message": str(exc),
             "handover_counts": handover_counts, "input_extract_output": extract_path,
         })

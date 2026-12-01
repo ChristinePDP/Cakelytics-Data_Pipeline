@@ -323,14 +323,15 @@ def load_batch(batch_id: str) -> dict[str, Any]:
             "action": "apply idempotent conflict-aware writes",
             "severity": "INFO",
         })
+        batch_window = handover.get("batch_window")
         record.update({
             "transformation_run_id": handover["run_id"],
             "extraction_run_id": handover["parent_run_id"],
-            "batch_window": handover.get("batch_window"),
+            "batch_window": batch_window,
             "handover_path": str(source_path.relative_to(ROOT)),
         })
         transform_metadata = ROOT / "metadata" / f"transform_{handover['run_id']}.json"
-        if transform_metadata.exists():
+        if not batch_window and transform_metadata.exists():
             try:
                 record["batch_window"] = json.loads(transform_metadata.read_text(encoding="utf-8")).get("batch_window")
             except (OSError, json.JSONDecodeError):

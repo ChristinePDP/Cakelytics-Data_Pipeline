@@ -12,11 +12,11 @@ This document replaces the previous Stage 3 document and follows the requirement
 
 ### Input
 
-Stage 2 currently writes a JSON handover at `outputs/<batch_id>/transform/transform_<transformation_run_id>.json`. It contains `decision`, `run_id`, `parent_run_id`, `batch_id`, `outputs.dim_date`, and `outputs.fact_daily_summary`. Stage 3 reads this artifact and its metadata; it does not re-extract or re-transform data.
+Stage 2 currently writes a JSON handover at `outputs/<batch_id>/transform/transform_<transformation_run_id>.json`. It contains `decision`, `run_id`, `parent_run_id`, `batch_id`, `batch_window`, `outputs.dim_date`, and `outputs.fact_daily_summary`. Stage 3 reads this artifact and its metadata; it does not re-extract or re-transform data.
 
 The normal handover contains one date row (`full_date`, `day`, `month`, `year`) and one summary row (`full_date`, `total_sales`, `total_expenses`, `profit`). Amounts are the already-calculated Stage 2 values. The warehouse generates `date_key` and `summary_key`; `date_key` must not be supplied from a YYYYMMDD transformation key because the target column is `SERIAL`.
 
-A batch represents one business day in Asia/Manila (UTC+8). Its extraction window and IDs are carried in the handover metadata: `batch_id`, transformation `run_id`, extraction `parent_run_id`, and batch date/window. Only `APPROVED` handovers are eligible for automatic load. `MANUAL REVIEW`, `REJECTED`, missing, or malformed handovers are held without writes.
+A batch represents one business day in Asia/Manila (UTC+8). The transform handover includes `batch_id`, transformation `run_id`, extraction `parent_run_id`, and `batch_window` as ISO 8601 start/end timestamps. The loader copies this window into the load result. For older handovers without `batch_window`, it falls back to the matching transformation metadata file. Only `APPROVED` handovers are eligible for automatic load. `MANUAL REVIEW`, `REJECTED`, missing, or malformed handovers are held without writes.
 
 ### Target and connection
 
